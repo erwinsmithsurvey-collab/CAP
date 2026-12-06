@@ -8,7 +8,7 @@ import torch
 from .daten import Sammler
 from .eingabe import TASTE_ENDE, TASTE_START, Maus, Steuerung, Tastatur
 from .fenster import Kamera, finde_fenster, ist_vorne
-from .modell import lade_modell, maus_bewegung
+from .modell import lade_modell, maus_bewegung, tasten_entscheiden
 from .sinne import TextSinn
 
 
@@ -87,7 +87,7 @@ def spielen(profil, schwelle=None, maus_faktor=1.0):
                         ak, ma = netz(x.unsqueeze(0).to(geraet), s.unsqueeze(0).to(geraet))
                     p = torch.sigmoid(ak)[0].cpu().numpy()
                     # Etwas Abstand zur Schwelle, damit eine Taste nicht staendig an/aus flackert
-                    gedrueckt = np.where(gedrueckt, p > schwellen - 0.05, p > schwellen + 0.05)
+                    gedrueckt = tasten_entscheiden(p, schwellen, gedrueckt)
                     for k, name in enumerate(profil.aktionen):
                         steuerung.setze(name, bool(gedrueckt[k]))
                     anzeige = " ".join(f"{n}:{'X' if gedrueckt[k] else '.'}" for k, n in enumerate(profil.aktionen))

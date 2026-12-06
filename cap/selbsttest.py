@@ -6,6 +6,7 @@ Kuenstliche Aufgabe, die alle Teile der KI braucht:
 - Text-Sinn meldet "ZIEL" -> linke Maustaste
 """
 import tempfile
+import time
 from pathlib import Path
 
 import numpy as np
@@ -14,6 +15,7 @@ import torch
 from .daten import Sammler
 from .modell import lade_modell, maus_bewegung
 from .profil import Profil
+from .pruefen import pruefe
 from .trainieren import trainiere
 
 
@@ -66,5 +68,42 @@ def selbsttest():
     for name, n in ok.items():
         print(f"  {name:>10}: {n}/20 richtig")
     gut = all(n >= 18 for n in ok.values())
+    gut = pruefstand_test(rng) and gut
     print("ALLES OK" if gut else "Etwas stimmt nicht")
     return gut
+
+
+def pruefstand_test(rng):
+    """Der Pruefstand muss zwei Klone auseinanderhalten:
+    einen, der auf das Bild reagiert, und einen, dessen Spieler eine feste Routine abspult."""
+    print("\nPruefstand-Test ...")
+    werte = {}
+    for art in ("reagiert", "routine"):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            prof = Profil(name=f"pruef-{art}", fenster="-", bild=(48, 27), stapel=1, tasten=["a", "d"], maus=False)
+            alt = Profil.daten_ordner
+            Profil.daten_ordner = property(lambda self: tmp)
+            try:
+                for sitzung in range(2):
+                    s = Sammler()
+                    for i in range(500):
+                        links = bool(rng.random() < .5)
+                        b = rng.integers(0, 60, (27, 48, 3), dtype=np.uint8)
+                        x = 4 if links else 34
+                        b[10:18, x:x + 10] = 255
+                        if art == "routine":  # Tasten folgen nur der Zeit, nicht dem Bild
+                            links = (i // 7) % 2 == 0
+                        s.neu(b, np.array([links, not links], np.uint8), np.zeros(0, np.uint8), i == 0)
+                    s.speichere(prof, "aufnahme")
+                    time.sleep(1.1)  # Dateiname enthaelt die Sekunde
+            finally:
+                Profil.daten_ordner = alt
+            b = pruefe(prof, runden=3, ordner=tmp, bericht_datei=tmp / "bericht.json", ausgabe=False)
+            werte[art] = b["schaut_aufs_bild"] if b else None
+    ok = (werte["reagiert"] is not None and werte["routine"] is not None
+          and werte["reagiert"] > 0.2 and werte["routine"] < 0.1)
+    zahl = lambda w: "-" if w is None else f"{w * 100:+.0f}"
+    print(f"  Schaut aufs Bild: reagierender Klon {zahl(werte['reagiert'])}, Routine-Klon {zahl(werte['routine'])}"
+          f"  -> {'erkannt' if ok else 'NICHT erkannt'}")
+    return ok

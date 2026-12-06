@@ -4,6 +4,7 @@
   python -m cap aufnehmen   -p meinspiel                     dir beim Spielen zuschauen
   python -m cap trainieren  -p meinspiel                     daraus lernen
   python -m cap spielen     -p meinspiel                     dein Klon spielt
+  python -m cap pruefen     -p meinspiel                     messen: spielt der Klon selbst oder kopiert er nur?
   python -m cap text        -p meinspiel                     live zeigen, welche Woerter erkannt werden
   python -m cap textbild    -p meinspiel bild.png            Texterkennung an einem Bild testen
   python -m cap zeigen      -p meinspiel                     ein Bild so speichern, wie die KI es sieht
@@ -22,11 +23,15 @@ def main():
     n = sub.add_parser("neu", help="Profil fuer ein Spiel anlegen")
     n.add_argument("name")
     n.add_argument("--fenster", required=True, help="Teil des Fenstertitels")
-    for name in ("aufnehmen", "trainieren", "spielen", "text", "textbild", "zeigen"):
+    for name in ("aufnehmen", "trainieren", "spielen", "pruefen", "text", "textbild", "zeigen"):
         s = sub.add_parser(name)
         s.add_argument("-p", "--profil", required=True, help="Name oder Pfad des Profils (profile/<name>.toml)")
         if name == "trainieren":
             s.add_argument("--runden", type=int, default=15)
+        if name == "pruefen":
+            s.add_argument("--runden", type=int, default=10)
+            s.add_argument("--faelle", type=int, default=3,
+                           help="so viele Aufnahmen werden nacheinander zum Pruefen weggelassen (je ein Training)")
         if name == "spielen":
             s.add_argument("--schwelle", type=float, default=None,
                            help="feste Schwelle fuer alle Tasten (0.3 = mutig, 0.7 = vorsichtig). "
@@ -52,6 +57,9 @@ def main():
     elif a.befehl == "trainieren":
         from .trainieren import trainiere
         trainiere(prof, runden=a.runden)
+    elif a.befehl == "pruefen":
+        from .pruefen import pruefe
+        pruefe(prof, runden=a.runden, faelle=a.faelle)
     elif a.befehl == "spielen":
         from .spielen import spielen
         spielen(prof, schwelle=a.schwelle, maus_faktor=a.maus_faktor)

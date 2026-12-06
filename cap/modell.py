@@ -19,6 +19,23 @@ def zu_stufe(wert):
     return np.abs(STUFEN[None, :] - np.asarray(wert, np.float32)[:, None]).argmin(axis=1)
 
 
+def _logit(v):
+    v = np.clip(np.asarray(v, np.float64), 1e-6, 1 - 1e-6)
+    return np.log(v / (1 - v))
+
+
+def tasten_entscheiden(p, schwellen, gedrueckt, abstand=0.5):
+    """Welche Tasten sind jetzt gedrueckt? Mit etwas Abstand zur Schwelle, damit nichts flackert:
+    Zum Druecken muss die KI etwas sicherer sein als die Schwelle, zum Loslassen etwas unsicherer.
+
+    Der Abstand wird in "Logits" gemessen und nicht als feste 0.05. Sonst gibt es bei Schwellen nahe 0 oder 1
+    (die KI ist sich sehr sicher) eine Falle: Bei Schwelle 0.02 wuerde eine Taste nie mehr losgelassen
+    (p > -0.03 ist immer wahr), bei Schwelle 0.98 nie gedrueckt (p > 1.03 ist nie wahr).
+    """
+    lp, ls = _logit(p), _logit(schwellen)
+    return np.where(gedrueckt, lp > ls - abstand, lp > ls + abstand)
+
+
 def maus_bewegung(wahrsch, schwellen=None, zufall=None):
     """Aus den Wahrscheinlichkeiten der Stufen (2 x Stufen) eine Bewegung machen.
 
