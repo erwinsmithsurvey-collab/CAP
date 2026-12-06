@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+
+# Persoenliches: Aufnahmen, Modelle, Screenshots, eigene Profile
+aufnahmen/
+modelle/
+sichtungen/
+eigenes/
+erkannt.png
+ki_sicht.png
+profile/*
+!profile/vorlage.toml

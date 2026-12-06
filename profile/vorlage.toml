@@ -1,0 +1,32 @@
+# CAP-Spielprofil
+# Neues Profil anlegen:  python -m cap neu "Mein Spiel" --fenster "Fenstertitel"
+
+name = "Mein Spiel"
+
+# Ein Teil des Fenstertitels deines Spiels (Gross-/Kleinschreibung egal)
+fenster = "Roblox"
+
+# Wie oft pro Sekunde die KI hinschaut
+fps = 10
+
+# So klein wird jedes Bild fuer die KI gemacht (Breite, Hoehe)
+bild = [160, 90]
+
+# So viele Bilder hintereinander sieht die KI (damit sie Bewegung erkennt)
+stapel = 3
+
+# Tasten, die aufgenommen und nachgemacht werden.
+# Namen: Buchstaben ("w"), "space", "shift", "ctrl_l", "up", "down", "left", "right", "1", "e" ...
+tasten = ["w", "a", "s", "d", "space"]
+
+[maus]
+# Mausbewegung und Klicks aufnehmen und nachmachen (zum Zielen und Umschauen)
+an = true
+tasten = ["links", "rechts"]
+
+[text]
+# Optional: Woerter, auf die die KI achten soll. Sie werden live im Bild gesucht,
+# und die KI lernt, wie du auf sie reagierst. Leer lassen, wenn dein Spiel das nicht braucht.
+woerter = []
+# Wo im Fenster gesucht wird: [links, oben, rechts, unten] als Anteile von 0 bis 1
+bereich = [0.3, 0.3, 0.7, 0.6]
