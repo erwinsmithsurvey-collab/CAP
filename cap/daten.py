@@ -69,6 +69,7 @@ def lade_aufnahmen(profil, ordner=None):
             continue
         k = len(aufnahmen)
         aufnahmen.append({key: d[key] for key in ("bilder", "aktionen", "sinne", "dx", "dy")})
+        aufnahmen[-1].update(name=datei.name, gueltig=gueltig)
         grenze = int(len(gueltig) * 0.85)
         faktor = 2 if datei.name.startswith("korrektur") else 1
         training += [(k, i) for i in gueltig[:grenze]] * faktor
@@ -78,8 +79,11 @@ def lade_aufnahmen(profil, ordner=None):
 
 
 class Beispiele(Dataset):
-    def __init__(self, aufnahmen, liste, stapel, verwackeln):
+    def __init__(self, aufnahmen, liste, stapel, verwackeln, bilder_von=None):
+        """bilder_von: andere Liste gleicher Laenge, aus der die Bilder kommen (Rest bleibt).
+        Damit prueft der Pruefstand, ob die KI ueberhaupt aufs Bild schaut."""
         self.a, self.liste, self.stapel, self.verwackeln = aufnahmen, liste, stapel, verwackeln
+        self.bilder_von = bilder_von
 
     def __len__(self):
         return len(self.liste)
@@ -87,7 +91,8 @@ class Beispiele(Dataset):
     def __getitem__(self, n):
         k, i = self.liste[n]
         a = self.a[k]
-        x = torch.from_numpy(np.concatenate(a["bilder"][i - self.stapel + 1:i + 1], axis=2)).permute(2, 0, 1).float() / 255
+        bk, bi = self.bilder_von[n] if self.bilder_von is not None else (k, i)
+        x = torch.from_numpy(np.concatenate(self.a[bk]["bilder"][bi - self.stapel + 1:bi + 1], axis=2)).permute(2, 0, 1).float() / 255
         if self.verwackeln:
             # Helligkeit und Lage leicht veraendern, damit die KI nicht einzelne Bilder auswendig lernt
             x = (x * (0.8 + 0.4 * torch.rand(1))).clamp(0, 1)

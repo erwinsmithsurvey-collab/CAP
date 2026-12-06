@@ -53,6 +53,18 @@ def trainiere(profil, runden=15, ordner=None, modell_datei=None, stapelgroesse=6
         print(f"Tipp: Das sind erst {sekunden / 60:.0f} Minuten. Mit 20 bis 30 Minuten abwechslungsreichem Spielen wird der Klon viel besser.")
     print()
 
+    def merken(netz, info, schwellen, maus_schwellen):
+        speichere_modell(netz, profil, modell_datei, info, schwellen, maus_schwellen)
+
+    lerne(profil, aufnahmen, training, test, runden, stapelgroesse, geraet, merken)
+    print("\nTreffer = wie gut die KI im Test erkennt, wann du drueckst und wann nicht (50 % = Raten, '-' = im Test nie gedrueckt)")
+    print(f"Fertig. Modell: {modell_datei}")
+    return modell_datei
+
+
+def lerne(profil, aufnahmen, training, test, runden, stapelgroesse, geraet, beim_besten, ausgabe=True):
+    """Trainiert ein Netz. Immer wenn es im Test so gut ist wie nie zuvor, wird beim_besten aufgerufen
+    mit (netz, info, schwellen, maus_schwellen)."""
     lern = DataLoader(Beispiele(aufnahmen, training, profil.stapel, True), batch_size=stapelgroesse, shuffle=True)
     pruef = DataLoader(Beispiele(aufnahmen, test, profil.stapel, False), batch_size=256)
 
@@ -120,11 +132,10 @@ def trainiere(profil, runden=15, ordner=None, modell_datei=None, stapelgroesse=6
         merk = ""
         if tv < bester:
             bester = tv
-            speichere_modell(netz, profil, modell_datei, {"runde": runde, "test_verlust": tv, "beispiele": len(training)},
-                             schwellen, maus_schwellen)
+            gute = [t for t in treffer if t is not None]
+            beim_besten(netz, {"runde": runde, "test_verlust": tv, "beispiele": len(training),
+                               "treffer": float(np.mean(gute)) if gute else None}, schwellen, maus_schwellen)
             merk = "  <- bestes bisher, gespeichert"
-        print(f"Runde {runde:2d}/{runden}  Lernen {summe / len(training):.3f}  Test {tv:.3f}  {zeile}{merk}")
+        if ausgabe:
+            print(f"Runde {runde:2d}/{runden}  Lernen {summe / len(training):.3f}  Test {tv:.3f}  {zeile}{merk}")
 
-    print("\nTreffer = wie gut die KI im Test erkennt, wann du drueckst und wann nicht (50 % = Raten, '-' = im Test nie gedrueckt)")
-    print(f"Fertig. Modell: {modell_datei}")
-    return modell_datei

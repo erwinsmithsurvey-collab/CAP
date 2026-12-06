@@ -56,6 +56,9 @@ Die dritte Zeile installiert PyTorch für NVIDIA-Grafikkarten (auch RTX 50xx). O
 
 # 4. Klon spielen lassen: ins Spiel klicken, F8 = KI an/aus, selbst eingreifen = korrigieren
 .venv\Scripts\python -m cap spielen -p meinspiel
+
+# 5. Pruefen: spielt der Klon selbst, oder kopiert er nur? (am besten mit 2 oder mehr Aufnahmen)
+.venv\Scripts\python -m cap pruefen -p meinspiel
 ```
 
 ## Ein Profil
@@ -87,6 +90,7 @@ Deine eigenen Profile, Aufnahmen und Modelle werden nicht ins Repo hochgeladen (
 | `python -m cap aufnehmen -p name` | zuschauen und aufnehmen |
 | `python -m cap trainieren -p name [--runden 15]` | lernen |
 | `python -m cap spielen -p name [--schwelle 0.5] [--maus-faktor 1.0]` | Klon spielt, du kannst eingreifen |
+| `python -m cap pruefen -p name [--runden 10] [--faelle 3]` | messen, ob der Klon selbst spielt oder nur kopiert |
 | `python -m cap text -p name` | live zeigen, welche Profil-Wörter erkannt werden (F8 = Screenshot) |
 | `python -m cap textbild -p name bild.png` | Texterkennung an einem Bild testen |
 | `python -m cap zeigen -p name` | ein Bild so speichern, wie die KI es sieht |
@@ -104,6 +108,21 @@ Deine eigenen Profile, Aufnahmen und Modelle werden nicht ins Repo hochgeladen (
    links, mal rechts, statt die Kamera stur im Kreis zu drehen.
 4. **Korrigieren:** Wenn der Klon in eine Lage kommt, die du ihm nie gezeigt hast, macht er Fehler. Deine Korrekturen
    zeigen ihm genau diese Lagen. (In der Forschung heißt diese Idee *DAgger*.)
+
+## Pruefstand: spielt der Klon selbst?
+
+Ein Klon kann im normalen Test gut aussehen und trotzdem nur auswendig gelernt haben, weil der normale Test
+das Ende derselben Aufnahme nimmt. `python -m cap pruefen` ist strenger:
+
+| Messung | Wie | Woran man ein Problem erkennt |
+|---|---|---|
+| **Neue Sitzung** | Eine ganze Aufnahme wird beim Lernen weggelassen und nur zum Pruefen benutzt | Der Klon ist dort viel schlechter als in der gleichen Sitzung |
+| **Schaut aufs Bild** | Dieselbe Pruefung mit vertauschten Bildern | Er wird kaum schlechter: Er spielt eine feste Routine ab, statt zu reagieren |
+| **Mehr als auswendig** | Vergleich mit einem reinen Kopierer, der das aehnlichste Trainingsbild sucht und nachmacht | Der Kopierer ist genauso gut: Der Klon hat nichts Allgemeines gelernt |
+| **Stil** | Wie oft und wie lange druecken du und der Klon jede Taste? | Er haelt Tasten viel laenger oder kuerzer als du |
+
+Jedes Ergebnis landet in `modelle/<profil>_pruefung.json`, damit du siehst, ob eine Aenderung wirklich hilft.
+Fuer eine ehrliche Pruefung brauchst du mindestens **zwei Aufnahmen** an verschiedenen Orten oder in verschiedenen Runden.
 
 ## Experimente
 
@@ -139,6 +158,7 @@ cap/
   aufnehmen.py   zuschauen
   trainieren.py  lernen
   spielen.py     nachmachen und korrigieren
+  pruefen.py     Pruefstand: selbst spielen oder nur kopieren?
   sehen.py       hineinschauen: was sieht und liest die KI?
   selbsttest.py  Test ohne Spiel
 profile/
