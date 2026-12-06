@@ -8,11 +8,11 @@ import torch
 from .daten import Sammler
 from .eingabe import TASTE_ENDE, TASTE_START, Maus, Steuerung, Tastatur
 from .fenster import Kamera, finde_fenster, ist_vorne
-from .modell import STUFEN, lade_modell
+from .modell import lade_modell, maus_bewegung
 from .sinne import TextSinn
 
 
-def spielen(profil, schwelle=0.5, maus_faktor=1.0):
+def spielen(profil, schwelle=None, maus_faktor=1.0):
     if not profil.modell_datei.exists():
         print("Noch kein Modell fuer dieses Profil. Zuerst: python -m cap trainieren")
         return
@@ -38,6 +38,12 @@ def spielen(profil, schwelle=0.5, maus_faktor=1.0):
     steuerung = Steuerung(tastatur, maus)
     tasten = [a for a in profil.aktionen if not a.startswith("maus_")]
     maustasten = [a[5:] for a in profil.aktionen if a.startswith("maus_")]
+    # Ab welcher Sicherheit gedrueckt wird: beim Training ausgemessen, oder fest mit --schwelle
+    schwellen = np.array(stand.get("schwellen") or [0.5] * len(profil.aktionen))
+    if schwelle is not None:
+        schwellen[:] = schwelle
+    gedrueckt = np.zeros(len(profil.aktionen), bool)
+    zufall = np.random.default_rng()
     verlauf = deque(maxlen=profil.stapel)
     korrektur, ki_an, neues_stueck = Sammler(), False, True
     try:
@@ -48,6 +54,7 @@ def spielen(profil, schwelle=0.5, maus_faktor=1.0):
             if TASTE_START in e:
                 ki_an = not ki_an
                 steuerung.alle_los()
+                gedrueckt[:] = False
                 print("\nKI SPIELT" if ki_an else "\nKI aus")
             bewegung = maus.nimm()
             voll = kamera.voll() if ist_vorne(hwnd) else None
@@ -64,6 +71,7 @@ def spielen(profil, schwelle=0.5, maus_faktor=1.0):
                 if mensch.any() or (profil.maus and abs(bewegung[0]) + abs(bewegung[1]) > 3):
                     # Du greifst ein: KI laesst los, dein Spielzug wird gespeichert
                     steuerung.alle_los()
+                    gedrueckt[:] = False
                     if not neues_stueck:
                         korrektur.maus_nachtragen(*bewegung)
                     korrektur.neu(bild, mensch, sinne, neues_stueck)
@@ -78,12 +86,13 @@ def spielen(profil, schwelle=0.5, maus_faktor=1.0):
                     with torch.no_grad():
                         ak, ma = netz(x.unsqueeze(0).to(geraet), s.unsqueeze(0).to(geraet))
                     p = torch.sigmoid(ak)[0].cpu().numpy()
+                    # Etwas Abstand zur Schwelle, damit eine Taste nicht staendig an/aus flackert
+                    gedrueckt = np.where(gedrueckt, p > schwellen - 0.05, p > schwellen + 0.05)
                     for k, name in enumerate(profil.aktionen):
-                        steuerung.setze(name, p[k] > schwelle)
-                    anzeige = " ".join(f"{n}:{p[k] * 100:2.0f}%" for k, n in enumerate(profil.aktionen))
-                    if ma is not None:  # erwartete Bewegung aus den Wahrscheinlichkeiten der Stufen
-                        w = torch.softmax(ma[0], -1).cpu().numpy()
-                        dx, dy = (w * STUFEN).sum(axis=1) * maus_faktor
+                        steuerung.setze(name, bool(gedrueckt[k]))
+                    anzeige = " ".join(f"{n}:{'X' if gedrueckt[k] else '.'}" for k, n in enumerate(profil.aktionen))
+                    if ma is not None:
+                        dx, dy = maus_bewegung(torch.softmax(ma[0], -1).cpu().numpy(), stand.get("maus_schwellen"), zufall) * maus_faktor
                         steuerung.bewege(dx, dy)
                         anzeige += f"  maus:{dx:+4.0f},{dy:+4.0f}"
                     if len(sinn) and sinne.any():

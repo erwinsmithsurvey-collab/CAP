@@ -89,7 +89,13 @@ class Beispiele(Dataset):
         a = self.a[k]
         x = torch.from_numpy(np.concatenate(a["bilder"][i - self.stapel + 1:i + 1], axis=2)).permute(2, 0, 1).float() / 255
         if self.verwackeln:
+            # Helligkeit und Lage leicht veraendern, damit die KI nicht einzelne Bilder auswendig lernt
             x = (x * (0.8 + 0.4 * torch.rand(1))).clamp(0, 1)
+            r = 4
+            h, w = x.shape[1:]
+            gross = torch.nn.functional.pad(x.unsqueeze(0), (r, r, r, r), mode="replicate")[0]
+            oy, ox = np.random.randint(0, 2 * r + 1, 2)
+            x = gross[:, oy:oy + h, ox:ox + w]
         stufen = zu_stufe([a["dx"][i], a["dy"][i]])
         return (x, torch.from_numpy(a["sinne"][i].astype(np.float32)),
                 torch.from_numpy(a["aktionen"][i].astype(np.float32)), torch.from_numpy(stufen).long())

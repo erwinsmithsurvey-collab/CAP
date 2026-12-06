@@ -98,8 +98,10 @@ Deine eigenen Profile, Aufnahmen und Modelle werden nicht ins Repo hochgeladen (
    deiner Mausbewegung und den erkannten Wörtern gespeichert.
 2. **Lernen:** Ein Faltungsnetz (CNN) bekommt die letzten Bilder und die erkannten Wörter und soll vorhersagen,
    was du getan hast: welche Tasten, und wie weit die Maus in welche Richtung ging (in 11 Stufen).
-3. **Nachmachen:** Beim Spielen drückt das Netz jede Taste, bei der es sich sicherer als die Schwelle ist,
-   und bewegt die Maus so, wie du es seiner Meinung nach getan hättest.
+3. **Nachmachen:** Beim Training wird für jede Taste ausgemessen, ab welcher Sicherheit der Klon drücken soll,
+   damit er sie **genauso oft drückt wie du**. Genauso bei der Maus: Er bewegt sie ungefähr so oft wie du,
+   und Richtung und Weite werden aus seinen Wahrscheinlichkeiten ausgelost. Ist er unsicher, schaut er mal
+   links, mal rechts, statt die Kamera stur im Kreis zu drehen.
 4. **Korrigieren:** Wenn der Klon in eine Lage kommt, die du ihm nie gezeigt hast, macht er Fehler. Deine Korrekturen
    zeigen ihm genau diese Lagen. (In der Forschung heißt diese Idee *DAgger*.)
 
@@ -110,7 +112,8 @@ Deine eigenen Profile, Aufnahmen und Modelle werden nicht ins Repo hochgeladen (
 | `stapel` | Spielt der Klon besser, wenn er mehr Bilder hintereinander sieht? |
 | `bild` | Wie klein darf das Bild sein, bevor die KI nichts mehr erkennt? |
 | `fps` | Hilft es, öfter hinzuschauen? |
-| `--schwelle` | 0.3 = mutiger Klon, 0.7 = vorsichtiger Klon |
+| `--schwelle` | Ohne: Der Klon drückt jede Taste so oft wie du. Mit 0.3 = mutiger Klon, 0.7 = vorsichtiger Klon |
+| `--maus-faktor` | 0.5 = ruhigere Kamera, 1.5 = wildere Kamera |
 | `--runden` | Ab wann lernt die KI nur noch auswendig? (Der Test-Wert steigt wieder.) |
 | Korrektur-Runden | Wie viel besser wird der Klon nach 1, 2, 3 Runden? |
 | `[text] woerter` | Spielt der Klon klüger, wenn er Texte lesen kann? |

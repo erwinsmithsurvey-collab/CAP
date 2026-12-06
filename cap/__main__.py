@@ -28,7 +28,9 @@ def main():
         if name == "trainieren":
             s.add_argument("--runden", type=int, default=15)
         if name == "spielen":
-            s.add_argument("--schwelle", type=float, default=0.5, help="0.3 = mutig, 0.7 = vorsichtig")
+            s.add_argument("--schwelle", type=float, default=None,
+                           help="feste Schwelle fuer alle Tasten (0.3 = mutig, 0.7 = vorsichtig). "
+                                "Ohne: so oft druecken wie du beim Aufnehmen")
             s.add_argument("--maus-faktor", type=float, default=1.0, help="Mausbewegung der KI verstaerken/abschwaechen")
         if name == "textbild":
             s.add_argument("bild")

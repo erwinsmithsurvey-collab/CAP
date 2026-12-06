@@ -12,7 +12,7 @@ import numpy as np
 import torch
 
 from .daten import Sammler
-from .modell import STUFEN, lade_modell
+from .modell import lade_modell, maus_bewegung
 from .profil import Profil
 from .trainieren import trainiere
 
@@ -48,7 +48,8 @@ def selbsttest():
         if not datei:
             return False
 
-        netz, _ = lade_modell(datei, "cpu")
+        netz, stand = lade_modell(datei, "cpu")
+        t = stand["schwellen"]
         ok = {"Tasten": 0, "Maus": 0, "Text-Sinn": 0}
         for k in range(20):
             links, ziel = k % 2 == 0, k % 4 < 2
@@ -57,10 +58,10 @@ def selbsttest():
             with torch.no_grad():
                 ak, ma = netz(x, torch.from_numpy(sinn.astype(np.float32)).unsqueeze(0))
             p = torch.sigmoid(ak)[0].numpy()
-            dx = float((torch.softmax(ma[0, 0], -1).numpy() * STUFEN).sum())
-            ok["Tasten"] += int((p[0] > .5) == links and (p[1] > .5) != links)
+            dx = maus_bewegung(torch.softmax(ma[0], -1).numpy(), stand["maus_schwellen"])[0]
+            ok["Tasten"] += int((p[0] > t[0]) == links and (p[1] > t[1]) != links)
             ok["Maus"] += int((dx < -10) == links and (dx > 10) != links)
-            ok["Text-Sinn"] += int((p[2] > .5) == ziel)
+            ok["Text-Sinn"] += int((p[2] > t[2]) == ziel)
     print("\nSelbsttest mit 20 neuen Bildern:")
     for name, n in ok.items():
         print(f"  {name:>10}: {n}/20 richtig")

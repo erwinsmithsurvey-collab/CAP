@@ -12,8 +12,38 @@ import torch.nn as nn
 STUFEN = np.array([-300, -120, -50, -20, -7, 0, 7, 20, 50, 120, 300], dtype=np.float32)
 
 
+MITTE = int(np.argmin(np.abs(STUFEN)))  # die Stufe "Maus steht still"
+
+
 def zu_stufe(wert):
     return np.abs(STUFEN[None, :] - np.asarray(wert, np.float32)[:, None]).argmin(axis=1)
+
+
+def maus_bewegung(wahrsch, schwellen=None, zufall=None):
+    """Aus den Wahrscheinlichkeiten der Stufen (2 x Stufen) eine Bewegung machen.
+
+    Erst wird entschieden, OB sich die Maus bewegt: wenn die Wahrscheinlichkeit fuer "bewegen"
+    ueber der Schwelle liegt (beim Training so ausgemessen, dass die KI so oft bewegt wie du).
+    Ohne Schwelle: nur wenn "stillstehen" nicht am wahrscheinlichsten ist.
+    Dann WOHIN und WIE WEIT: mit zufall wird eine Bewegungsstufe ausgelost, sonst der Mittelwert.
+    Auslosen ist beim Spielen besser: Ist die KI unsicher, schaut sie mal links, mal rechts,
+    statt immer ein Stueck in dieselbe Richtung zu schieben und die Kamera im Kreis zu drehen.
+    """
+    wahrsch = np.asarray(wahrsch, np.float64)
+    aus = np.zeros(2)
+    for achse in range(2):
+        w = wahrsch[achse].copy()
+        if schwellen is None:
+            if w.argmax() == MITTE:
+                continue
+        elif 1 - w[MITTE] <= schwellen[achse]:
+            continue
+        w[MITTE] = 0
+        if zufall is None:
+            aus[achse] = (w * STUFEN).sum() / w.sum()
+        else:  # eine Stufe auslosen, so oft wie die KI sie fuer richtig haelt
+            aus[achse] = STUFEN[zufall.choice(len(STUFEN), p=w / w.sum())]
+    return aus
 
 
 class CapNetz(nn.Module):
@@ -40,10 +70,14 @@ class CapNetz(nn.Module):
         return self.aktionen(h), maus
 
 
-def speichere_modell(netz, profil, datei, info):
+def speichere_modell(netz, profil, datei, info, schwellen, maus_schwellen=None):
+    """schwellen: pro Taste, ab welcher Sicherheit die KI drueckt (beim Training ausgemessen).
+    maus_schwellen: pro Achse, ab welcher Sicherheit die KI die Maus bewegt."""
     datei.parent.mkdir(parents=True, exist_ok=True)
     torch.save({"gewichte": netz.state_dict(), "aktionen": profil.aktionen, "woerter": profil.text_woerter,
-                "stapel": profil.stapel, "bild": profil.bild, "maus": profil.maus, "info": info}, datei)
+                "stapel": profil.stapel, "bild": profil.bild, "maus": profil.maus, "info": info,
+                "schwellen": [float(t) for t in schwellen],
+                "maus_schwellen": None if maus_schwellen is None else [float(t) for t in maus_schwellen]}, datei)
 
 
 def lade_modell(datei, geraet):
