@@ -1,5 +1,80 @@
 # CAP – Clone Any Playstyle
 
+[![CI](https://github.com/erwinsmithsurvey-collab/CAP/actions/workflows/ci.yml/badge.svg)](https://github.com/erwinsmithsurvey-collab/CAP/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
+![Platform: Windows](https://img.shields.io/badge/platform-Windows-lightgrey)
+
+**English** · [Deutsch](#deutsch)
+
+**Play for a few minutes and an AI learns to play like you. In any game.**
+
+CAP is a game-agnostic **behavior cloning** toolkit. It watches you play the way a person sitting next to you would:
+it only sees the screen, your keys and your mouse. From that it trains a small convolutional network that then plays
+on its own. CAP knows nothing about any specific game; everything game-specific lives in a small TOML **profile**.
+
+```
+ you play ──► record ──► train ──► play ──► your clone plays
+             frames,      CNN       you can    │
+             keys, mouse,           take over ◄┘ corrections make it better (DAgger)
+             on-screen text
+```
+
+### Features
+
+- **Vision:** captures the game window, even if it moves or is resized
+- **Keyboard and mouse:** learns keys, mouse buttons and mouse movement (aiming, looking around). Mouse input is read
+  via Windows *Raw Input*, so it also works in 3D games that lock the cursor.
+- **Text sense:** finds words from your profile on screen (OCR via EasyOCR), e.g. rarities, warnings or enemy names,
+  and learns how *you* react to them.
+- **Corrections (DAgger):** while the clone plays, just take over. Your corrections are recorded and weighted double
+  in the next training run.
+- **Calibrated style:** per-key thresholds are tuned so the clone presses each key **as often as you do**; mouse
+  direction and distance are sampled from the predicted distribution instead of always taking the most likely bin.
+- **Test bench (`cap pruefen`):** checks whether the clone really reacts to the screen or just memorized a routine:
+  leave-one-session-out evaluation, shuffled-frame ablation, a nearest-neighbor "copycat" baseline and key-press
+  style statistics.
+- **Safe by design:** reads pixels only and sends only keyboard/mouse input. No memory reading, no game modification.
+  F10 quits, moving the mouse to the top-left corner is an emergency stop, and the clone only acts while the game
+  window is in the foreground.
+
+### Quick start (Windows, Python 3.11+)
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+# NVIDIA GPU (optional, incl. RTX 50xx):
+.venv\Scripts\python -m pip install --force-reinstall --no-deps torch torchvision --index-url https://download.pytorch.org/whl/cu128
+.venv\Scripts\python -m cap selbsttest            # self-test without any game
+
+.venv\Scripts\python -m cap neu "My Game" --fenster "Window title"   # create profile
+.venv\Scripts\python -m cap aufnehmen  -p mygame    # record (F8 on/off, F10 save)
+.venv\Scripts\python -m cap trainieren -p mygame    # train
+.venv\Scripts\python -m cap spielen    -p mygame    # clone plays (F8 on/off, take over to correct)
+.venv\Scripts\python -m cap pruefen    -p mygame    # does it really play, or just copy?
+```
+
+Commands and identifiers are German (`aufnehmen` = record, `trainieren` = train, `spielen` = play,
+`pruefen` = evaluate); the full command reference is below.
+
+### Fair play
+
+CAP is meant for learning, research and games where nobody is disadvantaged.
+**Do not use it in competitive or multiplayer games against other people.** Many games forbid automation in their
+terms of service. You are responsible for your account.
+
+### Roadmap
+
+- Goals and rewards: let the clone practice on its own (reinforcement learning on top of imitation)
+- Learning a map to navigate to places on purpose
+- Linux and macOS support
+
+Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+---
+
+## Deutsch
+
 **Spiel ein paar Minuten, und eine KI lernt, so zu spielen wie du. In jedem Spiel.**
 
 CAP schaut dir beim Spielen über die Schulter: Es sieht nur den Bildschirm, deine Tasten und deine Maus,

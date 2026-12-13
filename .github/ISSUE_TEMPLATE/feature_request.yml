@@ -1,0 +1,16 @@
+name: Feature request / idea
+description: Suggest an improvement or an experiment
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Idea
+      description: What should be possible, and why?
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: Possible approach
+      description: Optional. How could it work?
